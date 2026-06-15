@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#10142a" />
+<title>단톡방 탈출 게임 β12960</title>
+<style>
+  :root{
+    --bg:#080914; --bg2:#111833; --panel:rgba(255,255,255,.105);
+    --line:rgba(255,255,255,.20); --text:#fff; --muted:rgba(255,255,255,.78);
+    --neon:#7cf7ff; --pink:#ff4fd8; --green:#70ff9c; --yellow:#ffe66d; --red:#ff5b78;
+    --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050611;color:var(--text);
+    font-family:ui-rounded,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;touch-action:none}
+  body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(circle at 20% 12%,rgba(124,247,255,.24),transparent 28%),
+    radial-gradient(circle at 82% 80%,rgba(255,79,216,.18),transparent 30%),
+    linear-gradient(180deg,#10142a,#080914 60%,#050611)}
+  #app{width:min(100vw,520px);height:100vh;height:100dvh;margin:0 auto;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.20));border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}
+  #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .topbar{position:absolute;left:12px;right:12px;top:calc(8px + var(--safe-top));z-index:10;display:grid;gap:8px;pointer-events:none}
+  .status-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  .chip{min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:999px;background:rgba(3,6,18,.58);
+    backdrop-filter:blur(10px);font-size:12px;font-weight:1000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    box-shadow:0 0 18px rgba(124,247,255,.08) inset;text-shadow:0 0 10px rgba(124,247,255,.35)}
+  .bar-wrap{height:13px;border-radius:999px;border:1px solid rgba(255,255,255,.23);overflow:hidden;background:rgba(0,0,0,.30);
+    box-shadow:0 0 18px rgba(124,247,255,.15)}
+  #escapeBar{width:0%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--green),var(--neon),var(--pink));
+    box-shadow:0 0 18px rgba(124,247,255,.55);transition:width .12s linear}
+  .sub-row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+  .mini-chip{padding:5px 8px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(0,0,0,.30);font-size:11px;font-weight:900;color:rgba(255,255,255,.84);white-space:nowrap}
+  .menu-buttons{position:absolute;top:calc(88px + var(--safe-top));right:12px;z-index:14;display:flex;gap:7px}
+  .mini{border:1px solid rgba(255,255,255,.23);color:white;background:rgba(0,0,0,.38);border-radius:14px;padding:8px 10px;font-weight:1000;font-size:12px;backdrop-filter:blur(8px)}
+  .controls{position:absolute;left:0;right:0;bottom:calc(14px + var(--safe-bottom));z-index:12;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 14px;pointer-events:auto;user-select:none}
+  .btn{height:60px;border-radius:21px;border:1px solid rgba(255,255,255,.24);color:white;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07));
+    font-size:19px;font-weight:1000;box-shadow:0 8px 24px rgba(0,0,0,.26),0 0 24px rgba(124,247,255,.12) inset;backdrop-filter:blur(10px);touch-action:none}
+  .btn:active,.btn.active{transform:translateY(2px) scale(.985);background:linear-gradient(180deg,rgba(124,247,255,.36),rgba(255,79,216,.18));
+    box-shadow:0 0 24px rgba(124,247,255,.38),0 0 18px rgba(255,79,216,.25) inset}
+  #dashBtn{color:var(--yellow);position:relative;overflow:hidden}
+  #dashFill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(255,230,109,.22);pointer-events:none}
+  #dashLabel{position:relative;z-index:1}
+  .overlay{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + var(--safe-top)) 18px calc(16px + var(--safe-bottom));
+    background:radial-gradient(circle at 50% 18%,rgba(124,247,255,.18),rgba(0,0,0,.74) 58%,rgba(0,0,0,.88));backdrop-filter:blur(7px)}
+  .panel{width:min(100%,430px);max-height:calc(100dvh - 26px - var(--safe-top) - var(--safe-bottom));overflow:auto;border:1px solid rgba(255,255,255,.25);border-radius:30px;
+    background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.065));box-shadow:0 24px 80px rgba(0,0,0,.48),0 0 35px rgba(124,247,255,.13) inset;padding:23px 20px 20px;text-align:center}
+  .title{margin:0 0 7px;font-size:clamp(34px,9vw,54px);line-height:.96;letter-spacing:-2px;font-weight:1000;text-shadow:0 0 8px var(--neon),0 0 22px rgba(124,247,255,.7),0 0 40px rgba(255,79,216,.50);animation:flicker 2.15s infinite alternate}
+  @keyframes flicker{0%,18%,22%,100%{filter:brightness(1)}20%{filter:brightness(1.45)}74%{filter:brightness(.86)}}
+  .subtitle{color:var(--muted);font-weight:850;margin:0 0 13px;line-height:1.5;word-break:keep-all}
+  .how{margin:13px 0;padding:13px 14px;border:1px solid rgba(255,255,255,.13);border-radius:19px;background:rgba(0,0,0,.25);text-align:left;line-height:1.55;font-size:14px;color:rgba(255,255,255,.87);word-break:keep-all}
+  .big-btn,.secondary-btn{width:100%;border:0;border-radius:18px;font-weight:1000}
+  .big-btn{height:56px;background:linear-gradient(90deg,var(--neon),var(--pink));color:#071020;font-size:18px;box-shadow:0 0 22px rgba(124,247,255,.35),0 14px 24px rgba(0,0,0,.25)}
+  .secondary-btn{margin-top:9px;height:47px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.30);color:white;font-size:15px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #toast{position:absolute;left:18px;right:18px;top:43%;z-index:16;text-align:center;font-weight:1000;font-size:clamp(20px,6vw,28px);
+    text-shadow:0 0 12px rgba(124,247,255,.8),0 0 24px rgba(255,79,216,.7);pointer-events:none;opacity:0;transform:translateY(12px) scale(.98);transition:.25s ease;word-break:keep-all}
+  #toast.show{opacity:1;transform:translateY(0) scale(1)}
+  .hidden{display:none!important}
+  .shake{animation:shake .22s linear 1}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+  .scanline{position:absolute;inset:0;pointer-events:none;z-index:30;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(255,255,255,.035) 3px 4px);mix-blend-mode:screen;opacity:.34}
+  @media(max-height:650px){
+    .controls{bottom:calc(7px + var(--safe-bottom));gap:7px}.btn{height:50px;border-radius:16px}.menu-buttons{top:calc(80px + var(--safe-top))}
+    .chip{font-size:11px;padding:6px 6px}.mini-chip{font-size:10px}.title{font-size:34px}.panel{padding:17px 15px}.how{font-size:13px;line-height:1.48}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="단톡방 탈출 게임 화면"></canvas>
+
+  <div class="topbar">
+    <div class="status-row">
+      <div class="chip">❤️ 멘탈 <span id="lifeText">3</span></div>
+      <div class="chip">💬 회피 <span id="scoreText">0</span></div>
+      <div class="chip">⏱️ <span id="timeText">60</span>s</div>
+    </div>
+    <div class="bar-wrap"><div id="escapeBar"></div></div>
+    <div class="sub-row">
+      <div class="mini-chip">🔥 콤보 <span id="comboText">0</span></div>
+      <div class="mini-chip">🏆 최고 <span id="bestText">0</span>%</div>
+      <div class="mini-chip">β12960 안정화판</div>
+    </div>
+  </div>
+
+  <div class="menu-buttons">
+    <button id="pauseBtn" class="mini" type="button">일시정지</button>
+    <button id="restartBtn" class="mini" type="button">재시작</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="controls">
+    <button id="leftBtn" class="btn" type="button" aria-label="왼쪽으로 이동">◀</button>
+    <button id="dashBtn" class="btn" type="button" aria-label="무음 방패 사용"><span id="dashFill"></span><span id="dashLabel">무음!</span></button>
+    <button id="rightBtn" class="btn" type="button" aria-label="오른쪽으로 이동">▶</button>
+  </div>
+
+  <div id="startOverlay" class="overlay">
+    <div class="panel">
+      <h1 class="title">단톡방<br>탈출 게임</h1>
+      <p class="subtitle">읽씹 추궁, 공지 폭탄, 사진 99장을 피해서<br>조용히 단톡방을 탈출하세요.</p>
+      <div class="how">
+        <b>업그레이드 버전</b><br>
+        • 버튼 꾹 누르기 / 방향키 / 드래그 이동 모두 지원<br>
+        • UI 겹침을 줄인 안전 영역과 더 부드러운 난이도<br>
+        • 콤보·피버·보스 알림·결과 복사 기능 추가<br><br>
+        <b>목표</b><br>
+        • 빨간 말풍선과 노란 보스 공지는 피하기<br>
+        • 초록 아이템은 먹기<br>
+        • 탈출 게이지 100% 달성하면 성공
+      </div>
+      <button id="startBtn" class="big-btn" type="button">단톡방 입장하기</button>
+      <div class="row2">
+        <button id="soundBtn" class="secondary-btn" type="button">효과음: 켜짐</button>
+        <button id="practiceBtn" class="secondary-btn" type="button">연습 모드</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="endOverlay" class="overlay hidden">
+    <div class="panel">
+      <h1 id="endTitle" class="title">탈출 성공!</h1>
+      <p id="endMessage" class="subtitle"></p>
+      <div class="how" id="resultBox"></div>
+      <button id="againBtn" class="big-btn" type="button">다시 도전</button>
+      <div class="row2">
+        <button id="copyBtn" class="secondary-btn" type="button">결과 복사</button>
+        <button id="menuBtn" class="secondary-btn" type="button">처음 화면</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scanline"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const app = $('app');
+  const startOverlay = $('startOverlay');
+  const endOverlay = $('endOverlay');
+  const toast = $('toast');
+
+  const ui = {
+    life: $('lifeText'), score: $('scoreText'), time: $('timeText'), combo: $('comboText'),
+    best: $('bestText'), escapeBar: $('escapeBar'), dashFill: $('dashFill'), dashLabel: $('dashLabel'),
+    start: $('startBtn'), practice: $('practiceBtn'), sound: $('soundBtn'), pause: $('pauseBtn'),
+    restart: $('restartBtn'), again: $('againBtn'), menu: $('menuBtn'), copy: $('copyBtn'),
+    left: $('leftBtn'), right: $('rightBtn'), dash: $('dashBtn'),
+    endTitle: $('endTitle'), endMessage: $('endMessage'), resultBox: $('resultBox')
+  };
+
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const choice = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  let W = 390, H = 844, last = performance.now(), raf = 0, audioCtx = null, soundOn = true;
+  let resultText = '';
+  let best = safeGetBest();
+
+  const input = { left:false, right:false, dash:false, pointer:false, targetX:null };
+  const messages = [];
+  const particles = [];
+
+  const texts = {
+    bad:['읽씹?', '공지 확인', '사진 99+', '너만 안 봄', '답장 좀', '회의 가능?', '투표해줘', '긴급!', '왜 조용해?', '축의금?', '단체구매', '오늘 가능?', '캡처함', '누가 할래?', '자료 요청', '생일 모금', '카톡 봐', 'ㅋㅋ?', '장문 폭탄', '새벽 호출'],
+    good:['무음모드', '핑계권', '배터리 1%', '비행기모드', '짤방 방패', '나중에 답장', '탈출키', '읽지 않음', '방해금지'],
+    boss:['전체공지', '긴급 설문', '회식 투표', '부장님 질문', '엄마의 전화']
+  };
+
+  const player = { x:0, y:0, w:58, h:64, vx:0, lean:0 };
+
+  const game = {
+    state:'menu', mode:'normal', time:60, maxTime:60, life:3, score:0, escape:0, combo:0,
+    difficulty:1, spawn:0, goodSpawn:0, bossSpawn:0, fever:0, invincible:0, dashCooldown:0,
+    safeTop:120, safeBottom:150, startedAt:0
+  };
+
+  function safeGetBest(){
+    try { return Number(localStorage.getItem('dantok_escape_best') || '0') || 0; }
+    catch(e) { return 0; }
+  }
+  function safeSetBest(v){
+    best = Math.max(best, Math.floor(v));
+    try { localStorage.setItem('dantok_escape_best', String(best)); } catch(e) {}
+  }
+
+  function resize(){
+    const rect = app.getBoundingClientRect();
+    W = Math.max(320, Math.floor(rect.width));
+    H = Math.max(560, Math.floor(rect.height));
+    const dpr = DPR();
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    game.safeTop = Math.max(116, Math.round(H * .15));
+    game.safeBottom = Math.max(136, Math.round(H * .17));
+    player.y = H - game.safeBottom + 14;
+    player.x = clamp(player.x || W / 2, 36, W - 36);
+    updateUI();
+  }
+
+  function showToast(text, ms){
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast.tid);
+    showToast.tid = setTimeout(() => toast.classList.remove('show'), ms || 650);
+  }
+
+  function vibrate(ms){
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {}
+  }
+
+  function beep(type){
+    if (!soundOn) return;
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      const map = { bad:[120,65,'sawtooth',.11,.18], good:[370,710,'triangle',.075,.16], dash:[520,900,'triangle',.08,.15], win:[580,1100,'sine',.09,.28], fever:[220,880,'square',.06,.12] };
+      const m = map[type] || map.good;
+      osc.frequency.setValueAtTime(m[0], t);
+      osc.frequency.exponentialRampToValueAtTime(m[1], t + m[4] * .72);
+      osc.type = m[2];
+      gain.gain.setValueAtTime(.0001, t);
+      gain.gain.exponentialRampToValueAtTime(m[3], t + .015);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + m[4]);
+      osc.start(t); osc.stop(t + m[4] + .02);
+    }catch(e){}
+  }
+
+  function updateUI(){
+    ui.life.textContent = String(game.life);
+    ui.score.textContent = String(game.score);
+    ui.time.textContent = String(Math.max(0, Math.ceil(game.time)));
+    ui.combo.textContent = String(game.combo);
+    ui.best.textContent = String(best);
+    ui.escapeBar.style.width = clamp(game.escape, 0, 100).toFixed(1) + '%';
+    const ready = game.dashCooldown <= 0;
+    const fill = ready ? 100 : (1 - game.dashCooldown / 4.2) * 100;
+    ui.dashFill.style.width = clamp(fill, 0, 100).toFixed(1) + '%';
+    ui.dashLabel.textContent = ready ? '무음!' : Math.ceil(game.dashCooldown) + '초';
+  }
+
+  function resetGame(mode){
+    game.mode = mode || 'normal';
+    game.state = 'playing';
+    game.maxTime = game.mode === 'practice' ? 45 : 60;
+    game.time = game.maxTime;
+    game.life = game.mode === 'practice' ? 5 : 3;
+    game.score = 0; game.escape = 0; game.combo = 0; game.difficulty = 1;
+    game.spawn = .2; game.goodSpawn = 1.2; game.bossSpawn = game.mode === 'practice' ? 12 : 8;
+    game.fever = 0; game.invincible = 1.1; game.dashCooldown = 0; game.startedAt = performance.now();
+    messages.length = 0; particles.length = 0;
+    player.x = W / 2; player.y = H - game.safeBottom + 14; player.vx = 0; player.lean = 0;
+    input.targetX = null;
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    ui.pause.textContent = '일시정지';
+    updateUI();
+    showToast(game.mode === 'practice' ? '연습 모드 시작!' : '조용히 탈출 시작!', 850);
+    beep('good');
+  }
+
+  function resetForMenu(){
+    game.state = 'menu';
+    game.time = 60; game.life = 3; game.score = 0; game.escape = 0; game.combo = 0; game.fever = 0; game.invincible = 0; game.dashCooldown = 0;
+    messages.length = 0; particles.length = 0;
+    player.x = W / 2; player.y = H - game.safeBottom + 14; player.vx = 0;
+    for (let i = 0; i < 8; i++) {
+      messages.push(makeMessage(Math.random() < .32 ? 'good' : 'bad', rand(45, W - 45), rand(game.safeTop, H - game.safeBottom - 40), rand(9, 28)));
+    }
+    updateUI();
+  }
+
+  function makeMessage(kind, forcedX, forcedY, forcedSpeed){
+    const boss = kind === 'boss', good = kind === 'good';
+    const w = boss ? rand(132, 176) : good ? rand(96, 136) : rand(82, 146);
+    const h = boss ? 54 : good ? 41 : rand(38, 49);
+    return {
+      id: Math.random().toString(36).slice(2),
+      kind,
+      text: boss ? choice(texts.boss) : good ? choice(texts.good) : choice(texts.bad),
+      x: forcedX == null ? rand(10 + w/2, W - 10 - w/2) : forcedX,
+      y: forcedY == null ? -h - rand(8, 44) : forcedY,
+      w, h,
+      speed: forcedSpeed == null ? computeSpeed(kind) : forcedSpeed,
+      rot: rand(-.075, .075),
+      pulse: rand(0, Math.PI * 2),
+      hit:false
+    };
+  }
+
+  function computeSpeed(kind){
+    const d = game.difficulty;
+    if (kind === 'good') return rand(104, 136) + d * 5;
+    if (kind === 'boss') return rand(118, 154) + d * 10;
+    return rand(116, 178) + d * 12;
+  }
+
+  function spawn(kind){
+    let guard = 0, m;
+    do {
+      m = makeMessage(kind);
+      guard++;
+    } while (guard < 12 && messages.some(o => Math.abs(o.x - m.x) < (o.w + m.w) * .45 && Math.abs(o.y - m.y) < 82));
+    messages.push(m);
+  }
+
+  function particlesBurst(x,y,color,count){
+    for (let i=0;i<count;i++){
+      particles.push({x,y,vx:rand(-135,135),vy:rand(-190,70),life:rand(.34,.78),max:.78,r:rand(2,5),color});
+    }
+  }
+
+  function rectHit(a,b){
+    return Math.abs(a.x-b.x) < (a.w+b.w)*.42 && Math.abs(a.y-b.y) < (a.h+b.h)*.40;
+  }
+
+  function useDash(){
+    if (game.state !== 'playing' || game.dashCooldown > 0) return;
+    game.invincible = Math.max(game.invincible, 1.03);
+    game.dashCooldown = 4.2;
+    game.escape = clamp(game.escape + 2.8, 0, 100);
+    particlesBurst(player.x, player.y, '#ffe66d', 22);
+    beep('dash'); vibrate(18); showToast('1초 무음 방패!', 500);
+  }
+
+  function collect(m){
+    m.hit = true;
+    game.score++;
+    game.combo++;
+    const keyBonus = m.text === '탈출키' ? 13 : 0;
+    const bonus = 7 + Math.min(game.combo, 7) + keyBonus;
+    game.escape = clamp(game.escape + bonus, 0, 100);
+    game.invincible = Math.max(game.invincible, .27);
+    if (game.combo > 0 && game.combo % 5 === 0) {
+      game.fever = 3.2;
+      game.escape = clamp(game.escape + 4, 0, 100);
+      beep('fever'); showToast('피버! 알림 속도 감소', 650);
+    } else {
+      beep('good'); showToast(m.text + ' 획득!', 520);
+    }
+    if (m.text === '비행기모드' || m.text === '방해금지') game.fever = Math.max(game.fever, 3.0);
+    if (m.text === '무음모드') game.invincible = Math.max(game.invincible, 1.25);
+    particlesBurst(m.x, m.y, '#70ff9c', 16);
+    if (game.escape >= 100) finish(true, '아무도 모르게 단톡방을 탈출했습니다.');
+  }
+
+  function damage(m){
+    if (game.invincible > 0) return;
+    m.hit = true;
+    const boss = m.kind === 'boss';
+    game.life -= boss ? 2 : 1;
+    game.escape = Math.max(0, game.escape - (boss ? 12 : 7));
+    game.combo = 0;
+    game.invincible = boss ? 1.35 : 1.05;
+    app.classList.remove('shake'); void app.offsetWidth; app.classList.add('shake');
+    particlesBurst(player.x, player.y - 12, boss ? '#ffe66d' : '#ff5b78', boss ? 24 : 18);
+    beep('bad'); vibrate(boss ? [20,20,35] : 30);
+    showToast(boss ? '보스 공지에 붙잡힘!' : '멘탈 -1', 650);
+    if (game.life <= 0) finish(false, '알림 폭탄에 멘탈이 터졌습니다.');
+  }
+
+  function update(dt){
+    if (game.state !== 'playing') return;
+    game.time -= dt;
+    game.escape = clamp(game.escape + dt * (game.mode === 'practice' ? .95 : .82), 0, 100);
+    game.difficulty = 1 + (game.maxTime - game.time) / (game.mode === 'practice' ? 30 : 22);
+    game.spawn -= dt; game.goodSpawn -= dt; game.bossSpawn -= dt;
+    game.fever = Math.max(0, game.fever - dt);
+    game.invincible = Math.max(0, game.invincible - dt);
+    game.dashCooldown = Math.max(0, game.dashCooldown - dt);
+
+    const axis = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (axis) {
+      input.targetX = null;
+      player.vx += axis * 2400 * dt;
+      player.lean = clamp(player.lean + axis * dt * 8, -1, 1);
+    } else if (input.targetX != null) {
+      const dx = input.targetX - player.x;
+      player.vx += clamp(dx * 18, -1350, 1350) * dt;
+      player.lean = clamp(dx / 60, -1, 1);
+      if (Math.abs(dx) < 5) input.targetX = null;
+    } else {
+      player.vx *= Math.pow(.0016, dt);
+      player.lean *= Math.pow(.02, dt);
+    }
+    player.vx = clamp(player.vx, -540, 540);
+    player.x = clamp(player.x + player.vx * dt, 34, W - 34);
+    if (input.dash) useDash();
+
+    if (game.spawn <= 0) {
+      spawn('bad');
+      const interval = clamp(.76 - game.difficulty * .078, .26, .74);
+      game.spawn = game.fever > 0 ? interval * 1.35 : interval;
+      if (Math.random() < .11 + game.difficulty * .03) spawn('bad');
+    }
+    if (game.goodSpawn <= 0) {
+      spawn('good');
+      game.goodSpawn = rand(2.1, 3.7);
+    }
+    if (game.bossSpawn <= 0) {
+      spawn('boss');
+      game.bossSpawn = rand(game.mode === 'practice' ? 11 : 8.5, game.mode === 'practice' ? 15 : 12.5);
+      showToast('보스 알림 등장...', 650);
+    }
+
+    const speedMul = game.fever > 0 ? .58 : 1;
+    const p = {x:player.x, y:player.y, w:player.w, h:player.h};
+    for (let i=messages.length-1;i>=0;i--){
+      const m = messages[i];
+      if (game.state === 'menu') continue;
+      m.y += m.speed * speedMul * dt;
+      m.pulse += dt * 4;
+      if (!m.hit && rectHit(p,m)) {
+        if (m.kind === 'good') collect(m); else damage(m);
+      }
+      if (m.y > H + 84 || m.hit) messages.splice(i,1);
+    }
+
+    for (let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt;
+      if (p.life <= 0) particles.splice(i,1);
+    }
+
+    if (game.time <= 0 && game.escape < 100) finish(false, '시간이 지나도 방을 못 나갔습니다.');
+    if (game.escape >= 100) finish(true, '아무도 모르게 단톡방을 탈출했습니다.');
+    updateUI();
+  }
+
+  function finish(win,msg){
+    if (game.state === 'ended') return;
+    game.state = 'ended';
+    const remain = Math.max(0, Math.ceil(game.time));
+    const percent = Math.floor(clamp(game.escape, 0, 100));
+    safeSetBest(percent);
+    const rank = win && remain >= game.maxTime * .55 ? 'S급 잠수 고수' : win ? 'A급 조용한 탈출러' : game.score >= 7 ? 'B급 버티기 장인' : 'C급 알림 희생자';
+    resultText = `단톡방 탈출 게임 결과\n등급: ${rank}\n회피 아이템: ${game.score}개\n최대 콤보: ${game.combo}\n남은 멘탈: ${Math.max(0, game.life)}\n탈출 게이지: ${percent}%\n남은 시간: ${remain}초`;
+    ui.endTitle.textContent = win ? '탈출 성공!' : '탈출 실패!';
+    ui.endMessage.textContent = msg;
+    ui.resultBox.innerHTML = `<b>결과</b><br>• 등급: ${rank}<br>• 회피 아이템: ${game.score}개<br>• 현재 콤보: ${game.combo}<br>• 남은 멘탈: ${Math.max(0, game.life)}<br>• 탈출 게이지: ${percent}%<br>• 최고 기록: ${best}%<br>• 남은 시간: ${remain}초`;
+    endOverlay.classList.remove('hidden');
+    beep(win ? 'win' : 'bad');
+  }
+
+  function togglePause(){
+    if (game.state === 'playing') {
+      game.state = 'paused'; ui.pause.textContent = '계속하기'; showToast('일시정지', 400);
+    } else if (game.state === 'paused') {
+      game.state = 'playing'; ui.pause.textContent = '일시정지'; last = performance.now(); showToast('계속 진행!', 400);
+    }
+  }
+
+  function drawBackground(){
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#111833'); g.addColorStop(.54,'#1a1231'); g.addColorStop(1,'#070811');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+    const off = (performance.now() * .026) % 34;
+    ctx.save(); ctx.globalAlpha = .34; ctx.strokeStyle = 'rgba(124,247,255,.12)'; ctx.lineWidth = 1;
+    for (let y=-34;y<H+34;y+=34){ctx.beginPath();ctx.moveTo(0,y+off);ctx.lineTo(W,y+off);ctx.stroke();}
+    for (let x=0;x<W;x+=34){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    ctx.restore();
+
+    ctx.save(); ctx.globalAlpha = .11; ctx.fillStyle = '#fff'; ctx.font = '1000 86px ui-rounded, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('99+', W/2, H*.47); ctx.restore();
+  }
+
+  function roundRect(x,y,w,h,r,fill,stroke){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = stroke; ctx.stroke();
+  }
+
+  function drawGuide(){
+    ctx.save();
+    ctx.globalAlpha = .55;
+    ctx.strokeStyle = game.invincible > 0 ? 'rgba(255,230,109,.42)' : 'rgba(255,255,255,.14)';
+    ctx.setLineDash([8,10]);
+    ctx.beginPath(); ctx.moveTo(0, player.y + 42); ctx.lineTo(W, player.y + 42); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.46)';
+    ctx.font = '850 12px ui-rounded, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(game.fever > 0 ? '피버 중: 알림 속도 감소!' : '위험선 아래로 내려온 알림은 피하세요', W/2, player.y + 62);
+    ctx.restore();
+  }
+
+  function drawMessage(m){
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    ctx.rotate(m.rot);
+    const pulse = Math.sin(m.pulse) * 2;
+    const boss = m.kind === 'boss', good = m.kind === 'good';
+    const fill = good ? 'rgba(112,255,156,.22)' : boss ? 'rgba(255,230,109,.24)' : 'rgba(255,91,120,.22)';
+    const stroke = good ? 'rgba(112,255,156,.9)' : boss ? 'rgba(255,230,109,.95)' : 'rgba(255,91,120,.88)';
+    const color = good ? '#d8ffe5' : boss ? '#fff7ba' : '#ffe1e7';
+    ctx.shadowBlur = boss ? 18 : 12; ctx.shadowColor = stroke;
+    roundRect(-m.w/2, -m.h/2 + pulse, m.w, m.h, boss ? 18 : 16, fill, stroke);
+    ctx.shadowBlur = 8; ctx.fillStyle = color; ctx.font = `1000 ${boss ? 16 : 14}px ui-rounded, system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText((good ? '🟢 ' : boss ? '👔 ' : '🔴 ') + m.text, 0, pulse + 1);
+    ctx.restore();
+  }
+
+  function drawParticles(){
+    for (const p of particles) {
+      ctx.save(); ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color;
+      ctx.shadowBlur = 12; ctx.shadowColor = p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+  }
+
+  function drawPlayer(){
+    const blink = game.invincible > 0 && Math.floor(performance.now()/90)%2===0;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.lean * .08);
+    if (blink) ctx.globalAlpha = .56;
+    ctx.shadowBlur = game.invincible > 0 ? 28 : 16;
+    ctx.shadowColor = game.invincible > 0 ? '#ffe66d' : '#7cf7ff';
+    roundRect(-28,-28,56,58,18,'rgba(124,247,255,.24)','rgba(124,247,255,.9)');
+    ctx.fillStyle = '#fff'; ctx.font = '1000 17px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('나',0,-7);
+    ctx.font = '900 12px ui-rounded, system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.86)';
+    ctx.fillText('몰래 나가기',0,13);
+    const cd = game.dashCooldown <= 0 ? 1 : 1 - game.dashCooldown / 4.2;
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,230,109,.9)'; ctx.beginPath(); ctx.arc(0,38,13,-Math.PI/2,-Math.PI/2+Math.PI*2*cd); ctx.stroke();
+    ctx.restore();
+  }
+
+  function render(){
+    drawBackground();
+    drawGuide();
+    for (const m of messages) drawMessage(m);
+    drawParticles();
+    drawPlayer();
+    if (game.state === 'paused') {
+      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.48)'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#fff'; ctx.shadowBlur = 18; ctx.shadowColor = '#7cf7ff';
+      ctx.font = '1000 38px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('일시정지', W/2, H/2);
+      ctx.restore();
+    }
+  }
+
+  function loop(t){
+    const dt = Math.min((t-last)/1000 || 0, .033);
+    last = t;
+    update(dt);
+    render();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function bindHold(btn,name){
+    const down = (e)=>{ e.preventDefault(); input[name]=true; btn.classList.add('active'); };
+    const up = (e)=>{ e.preventDefault(); input[name]=false; btn.classList.remove('active'); };
+    btn.addEventListener('pointerdown', down, {passive:false});
+    btn.addEventListener('pointerup', up, {passive:false});
+    btn.addEventListener('pointercancel', up, {passive:false});
+    btn.addEventListener('pointerleave', up, {passive:false});
+  }
+
+  bindHold(ui.left,'left');
+  bindHold(ui.right,'right');
+  ui.dash.addEventListener('pointerdown', (e)=>{ e.preventDefault(); input.dash=true; ui.dash.classList.add('active'); useDash(); }, {passive:false});
+  const stopDash = (e)=>{ if(e) e.preventDefault(); input.dash=false; ui.dash.classList.remove('active'); };
+  ui.dash.addEventListener('pointerup', stopDash, {passive:false});
+  ui.dash.addEventListener('pointercancel', stopDash, {passive:false});
+  ui.dash.addEventListener('pointerleave', stopDash, {passive:false});
+
+  function canvasX(e){
+    const r = canvas.getBoundingClientRect();
+    return clamp(e.clientX - r.left, 34, W-34);
+  }
+  canvas.addEventListener('pointerdown', (e)=>{ if(game.state!=='playing') return; e.preventDefault(); input.pointer=true; input.targetX=canvasX(e); }, {passive:false});
+  canvas.addEventListener('pointermove', (e)=>{ if(!input.pointer || game.state!=='playing') return; e.preventDefault(); input.targetX=canvasX(e); }, {passive:false});
+  canvas.addEventListener('pointerup', ()=>{ input.pointer=false; });
+  canvas.addEventListener('pointercancel', ()=>{ input.pointer=false; });
+
+  window.addEventListener('keydown', (e)=>{
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+    if (e.key === ' ' || e.key === 'ArrowUp') { input.dash = true; useDash(); e.preventDefault(); }
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') togglePause();
+  });
+  window.addEventListener('keyup', (e)=>{
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+    if (e.key === ' ' || e.key === 'ArrowUp') input.dash = false;
+  });
+
+  ui.start.addEventListener('click', ()=>resetGame('normal'));
+  ui.practice.addEventListener('click', ()=>resetGame('practice'));
+  ui.again.addEventListener('click', ()=>resetGame(game.mode));
+  ui.menu.addEventListener('click', ()=>{ endOverlay.classList.add('hidden'); startOverlay.classList.remove('hidden'); resetForMenu(); });
+  ui.pause.addEventListener('click', togglePause);
+  ui.restart.addEventListener('click', ()=>resetGame(game.mode || 'normal'));
+  ui.sound.addEventListener('click', ()=>{ soundOn = !soundOn; ui.sound.textContent = '효과음: ' + (soundOn ? '켜짐' : '꺼짐'); if (soundOn) beep('good'); });
+  ui.copy.addEventListener('click', async ()=>{
+    try {
+      await navigator.clipboard.writeText(resultText);
+      showToast('결과 복사 완료!', 700);
+    } catch(e) {
+      const ta = document.createElement('textarea');
+      ta.value = resultText; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('결과 복사 완료!', 700); } catch(err) { showToast('복사 실패: 길게 눌러 선택', 900); }
+      ta.remove();
+    }
+  });
+
+  document.addEventListener('visibilitychange', ()=>{
+    if (document.hidden && game.state === 'playing') togglePause();
+  });
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', ()=>setTimeout(resize,120));
+
+  resize();
+  resetForMenu();
+  last = performance.now();
+  raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
